@@ -24,6 +24,7 @@ if (!isset($_SESSION["mikhmon"])) {
 
 	$idhr = $_GET['idhr'];
 	$idbl = $_GET['idbl'];
+	$idblf = array(1 => "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December");
 	$remdata = ($_POST['remdata']);
 
 
@@ -161,7 +162,7 @@ if (!isset($_SESSION["mikhmon"])) {
 <div class="col-12">
 <div class="card">
 <div class="card-header">
-	<h3><i class=" fa fa-align-justify"></i> User Log <?= $idhr . $idbl; ?></h3>
+	<h3><i class=" fa fa-align-justify"></i> User Log <?= $idhr != "" ? $idhr : ($idbl != "" ? $idblf[(int)substr($idbl,0,2)] . " " . substr($idbl,2,4) : ""); ?></h3>
 </div>
 <div class="card-body">
 	<div>
@@ -259,7 +260,7 @@ if (!isset($_SESSION["mikhmon"])) {
 			<table id="dataTable" class="table table-bordered table-hover text-nowrap">
 				<thead>
 				<tr>
-				  <th colspan=6 >User Log <?= $filedownload; ?></th>
+				  <th colspan=6 >User Log <?= $idbl != "" ? $idblf[(int)substr($idbl,0,2)] . " " . substr($idbl,2,4) : $filedownload; ?></th>
 				</tr>
 				<tr>
 					<th ><?= $_date ?></th>

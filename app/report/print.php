@@ -41,6 +41,7 @@ if (!isset($_SESSION["mikhmon"])) {
 
 	$idhr = $_GET['idhr'];
 	$idbl = $_GET['idbl'];
+	$idblf = array(1 => "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December");
 	$idbl2 = explode("/",$idhr)[0].explode("/",$idhr)[2];
 	if ($idhr != ""){
 		$_SESSION['report'] = "&idhr=".$idhr;
@@ -295,7 +296,7 @@ function number_format(number, decimals, dec_point, thousands_sep) {
 			<table id="dataTable" class="table table-bordered table-hover text-nowrap">
 				<thead><tr><th colspan="7"><?= "<h3>".$_selling_report."</h3>". $hotspotname ?></th></tr></thead>
 				<tr>
-				  <th style="text-align:left;" colspan=5 ><?= $_selling_report ?> <?= $trange.$filedownload . $fprefix; ?><b style="font-size:0;">,,,</b></th>
+				  <th style="text-align:left;" colspan=5 ><?= $_selling_report ?> <?= $trange . ($idbl != "" ? $idblf[(int)substr($idbl,0,2)] . " " . substr($idbl,2,4) : $filedownload) . $fprefix; ?><b style="font-size:0;">,,,</b></th>
 				  <th style="text-align:right;"><?= $_total ?></th>
 				  <th style="text-align:right;" id="total"></th>
 				</tr>
