@@ -1,9 +1,6 @@
 #!/bin/sh
 set -eu
 
-# ==================================================
-# Application paths
-# ==================================================
 WEB_ROOT="/var/www/html"
 DATA_DIR="/opt/mikhmon/data"
 
@@ -15,61 +12,60 @@ echo "=========================================="
 echo "       Mikhmon initialization"
 echo "=========================================="
 
-# ==================================================
-# 1. Prepare persistent data directory
-# ==================================================
 echo "[1/5] Preparing data directory..."
-
 mkdir -p "$DATA_DIR"
 
-# ==================================================
-# 2. Initialize persistent configuration
-# ==================================================
 echo "[2/5] Checking persistent configuration..."
-
 if [ ! -f "$CONFIG_FILE" ]; then
     echo "Creating default configuration..."
-
     cp "$CONFIG_TEMPLATE" "$CONFIG_FILE"
 else
     echo "Persistent configuration already exists."
 fi
 
-# ==================================================
-# 3. Configure application
-# ==================================================
 echo "[3/5] Configuring application..."
-
-# Remove deployment template from public web directory
 rm -f "$CONFIG_TEMPLATE"
 
-# Create configuration symlink safely
 if [ -L "$WEB_CONFIG" ]; then
     rm "$WEB_CONFIG"
 elif [ -e "$WEB_CONFIG" ]; then
     echo "ERROR: $WEB_CONFIG exists and is not a symlink."
-    echo "Please check this file before continuing."
     exit 1
 fi
 
 ln -s "$CONFIG_FILE" "$WEB_CONFIG"
 
-# ==================================================
-# 4. Set application ownership
-# ==================================================
 echo "[4/5] Setting application ownership..."
+chown -R nginx:nginx "$WEB_ROOT"
+chown -R nginx:nginx "$DATA_DIR"
 
-chown -R www-data:www-data "$WEB_ROOT"
-chown www-data:www-data "$CONFIG_FILE"
+echo "[5/5] Starting PHP-FPM and Nginx..."
 
-# ==================================================
-# 5. Start Apache
-# ==================================================
-echo "[5/5] Initialization completed."
+php-fpm84 -F &
+PHP_FPM_PID=$!
 
-echo "Mikhmon is ready."
-echo "Web root: $WEB_ROOT"
-echo "Data directory: $DATA_DIR"
-echo "=========================================="
+sleep 1
 
-exec apache2-foreground
+if ! kill -0 "$PHP_FPM_PID" 2>/dev/null; then
+    echo "ERROR: PHP-FPM failed to start."
+    exit 1
+fi
+
+nginx -g "daemon off;" &
+NGINX_PID=$!
+
+shutdown() {
+    echo "Stopping PHP-FPM and Nginx..."
+    kill -TERM "$NGINX_PID" "$PHP_FPM_PID" 2>/dev/null || true
+}
+
+trap shutdown TERM INT
+
+set +e
+wait "$NGINX_PID"
+STATUS=$?
+
+kill -TERM "$PHP_FPM_PID" 2>/dev/null
+wait "$PHP_FPM_PID" 2>/dev/null
+
+exit "$STATUS"
