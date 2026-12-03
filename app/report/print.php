@@ -52,6 +52,11 @@ if (!isset($_SESSION["mikhmon"])) {
 	$_SESSION['idbl'] = $idbl;
 	$remdata = ($_POST['remdata']);
 	$prefix = $_GET['prefix'];
+	// Format idbl Mikhmon adalah MMYYYY; source RouterOS menyimpan YYYY-MM-DD.
+	$monthPrefix = "";
+	if (preg_match('/^(0[1-9]|1[0-2])[0-9]{4}$/', $idbl)) {
+	$monthPrefix = substr($idbl, 2, 4) . "-" . substr($idbl, 0, 2);
+	}
 	$fcomment = $_GET['comment'];
 	$range = $_GET['range'];
 	if(!empty($range)){$trange = "[".$range."]";}
@@ -61,8 +66,14 @@ if (!isset($_SESSION["mikhmon"])) {
 		$fcomment = explode("!!",$prefix)[1];
 	}else{$fcomment = $fcomment;}
 
-	$gettimezone = $API->comm("/system/clock/print");
-	$timezone = $gettimezone[0]['time-zone-name'];
+	// Jangan memanggil RouterOS API sebelum koneksi dibuat.
+	// Mikhmon menyimpan timezone RouterOS pada session saat dashboard dibuka.
+	$timezone = $_SESSION['timezone'] ?? 'Asia/Jakarta';
+
+	if (!is_string($timezone) || !in_array($timezone, timezone_identifiers_list(), true)) {
+    $timezone = 'Asia/Jakarta';
+
+	}
 	date_default_timezone_set($timezone);
 
 	if (isset($remdata)) {
@@ -115,15 +126,28 @@ if (!isset($_SESSION["mikhmon"])) {
 		$shf = "hidden";
 		$shd = "inline-block";
 	} elseif (strlen($idbl) > "0") {
-		if ($API->connect($iphost, $userhost, decrypt($passwdhost))) {
-			$getData = $API->comm("/system/script/print", array(
-				"?owner" => "$idbl",
-			));
-			$TotalReg = count($getData);
-		}
-		$filedownload = $idbl;
-		$shf = "hidden";
-		$shd = "inline-block";
+    if ($API->connect($iphost, $userhost, decrypt($passwdhost))) {
+        // Ambil catatan Mikhmon, lalu saring berdasarkan YYYY-MM pada source.
+        $allData = $API->comm("/system/script/print", array(
+            "?comment" => "mikhmon",
+        ));
+
+        $getData = array();
+        if ($monthPrefix != "" && is_array($allData)) {
+            foreach ($allData as $data) {
+                if (
+                    isset($data['source']) &&
+                    strpos($data['source'], $monthPrefix) === 0
+                ) {
+                    $getData[] = $data;
+                }
+            }
+        }
+        $TotalReg = count($getData);
+    }
+    $filedownload = $idbl;
+    $shf = "hidden";
+    $shd = "inline-block";
 	} elseif ($idhr == "" || $idbl == "") {
 		if ($API->connect($iphost, $userhost, decrypt($passwdhost))) {
 			$getData = $API->comm("/system/script/print", array(
